@@ -76,6 +76,14 @@ dt{color:var(--mute)}dd{margin:0;word-break:break-all}
 #ask{align-items:center;justify-content:center;padding:20px}
 #ask .box{border-radius:18px;max-width:340px}
 .foot{color:var(--mute);font-size:12px;text-align:center;margin-top:28px}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:20px}
+#lock.on{display:flex}
+.lk{text-align:center;width:100%;max-width:320px}
+.dots{display:flex;gap:16px;justify-content:center;margin:18px 0 8px}
+.dot{width:16px;height:16px;border-radius:99px;border:2px solid var(--pri)}.dot.on{background:var(--pri)}
+.msg{color:var(--bad);min-height:24px;font-size:14px;margin:0 0 8px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pad button{font-size:24px;padding:16px 0;border-radius:16px}
 </style>
 </head>
 <body>
@@ -83,7 +91,9 @@ dt{color:var(--mute)}dd{margin:0;word-break:break-all}
 <div id="sheet"></div>
 <div id="viewer"></div>
 <div id="ask"></div>
+<div id="lock"></div>
 <script>
+var isOpen=false,L={buf:'',mode:'unlock',first:'',fail:0,until:0,msg:'',cancel:false},hid=0;
 var S={modules:[]},view='home',q='',D=null,M=null,ready=false;
 var $=function(s){return document.querySelector(s)};
 var uid=function(){return Math.random().toString(36).slice(2,9)};
@@ -108,6 +118,7 @@ function match(i){var t=q.toLowerCase();return(i.title+' '+i.memo+' '+i.fields.m
 
 function render(){
  if(!ready){$('#app').innerHTML='<p class="sub">불러오는 중…</p>';return}
+ if(!isOpen){$('#app').innerHTML='';return}
  var h='';
  if(view==='home'){
   h+='<h1>내 지갑</h1><p class="sub">서류와 사진을 한곳에 보관합니다. 데이터는 이 기기에만 저장됩니다.</p>';
@@ -122,7 +133,7 @@ function render(){
    h+='<h2>모듈</h2><div class="grid">';
    S.modules.forEach(function(m){h+='<button class="mod" style="--c:'+m.color+'" onclick="openMod(\''+m.id+'\')"><span class="ic">'+m.icon+'</span><span><b>'+esc(m.name)+'</b><small>'+m.items.length+'개 항목</small></span></button>'});
    h+='<button class="mod add" onclick="modForm()"><span><b style="font-size:28px">＋</b><br>모듈 추가</span></button></div>';
-   h+='<p class="foot">브라우저의 “홈 화면에 추가”를 누르면 앱처럼 쓸 수 있습니다.</p>';
+   h+='<p class="foot"><button class="ghost" onclick="openChange()">🔒 비밀번호 변경</button> <button class="ghost" onclick="lockNow()">지금 잠그기</button></p>';
   }
  }else{
   var m=mod(view);if(!m){view='home';return render()}
@@ -224,10 +235,44 @@ function show(f){
 function viewFile(mid,iid,k){show(mod(mid).items.filter(function(x){return x.id===iid})[0].files[k])}
 function viewD(k){show(D.files[k])}
 
+
+/* PIN lock */
+async function hp(p,salt){
+ if(!window.crypto||!crypto.subtle){var x=5381,t=salt+':'+p;for(var i=0;i<t.length;i++)x=((x<<5)+x+t.charCodeAt(i))|0;return 'f'+x}
+ var b=new TextEncoder().encode(salt+':'+p),h=await crypto.subtle.digest('SHA-256',b);
+ return Array.from(new Uint8Array(h)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+function lockUI(){
+ var t={unlock:'비밀번호를 입력하세요',set1:'새 비밀번호 4자리를 정하세요',set2:'한 번 더 입력하세요',old:'현재 비밀번호를 입력하세요'}[L.mode],d='',k='';
+ for(var i=0;i<4;i++)d+='<span class="dot'+(i<L.buf.length?' on':'')+'"></span>';
+ [1,2,3,4,5,6,7,8,9,'',0,'⌫'].forEach(function(n){k+=n===''?'<span></span>':'<button onclick="key(\''+n+'\')" aria-label="'+n+'">'+n+'</button>'});
+ $('#lock').innerHTML='<div class="lk"><div style="font-size:42px">👛</div><h1>내 지갑</h1><p class="sub">'+t+'</p><div class="dots">'+d+'</div><p class="msg" role="alert">'+esc(L.msg)+'</p><div class="pad">'+k+'</div>'+(L.cancel?'<p><button class="ghost" onclick="lockCancel()">취소</button></p>':'')+'</div>';
+ $('#lock').classList.add('on');
+}
+function key(n){
+ if(L.until>Date.now()){L.msg='잠시 후 다시 시도하세요. ('+Math.ceil((L.until-Date.now())/1000)+'초)';return lockUI()}
+ L.msg='';
+ if(n==='⌫')L.buf=L.buf.slice(0,-1);else if(L.buf.length<4)L.buf+=n;
+ lockUI();if(L.buf.length===4)setTimeout(submit,120);
+}
+async function submit(){
+ var p=L.buf;L.buf='';L.msg='';
+ if(L.mode==='unlock'||L.mode==='old'){
+  if(await hp(p,S.pin.salt)===S.pin.hash){L.fail=0;if(L.mode==='unlock')return unlock();L.mode='set1'}
+  else{L.fail++;L.msg='비밀번호가 맞지 않습니다.';if(L.fail>=5){L.until=Date.now()+30000;L.fail=0;L.msg='5회 틀렸습니다. 30초 후 다시 시도하세요.'}}
+ }else if(L.mode==='set1'){L.first=p;L.mode='set2'}
+ else if(p===L.first){var salt=uid()+uid();S.pin={salt:salt,hash:await hp(p,salt)};save();if(L.cancel){L.cancel=false;L.mode='unlock';return $('#lock').classList.remove('on')}return unlock()}
+ else{L.msg='처음 입력과 다릅니다. 다시 정해 주세요.';L.mode='set1'}
+ lockUI();
+}
+function unlock(){isOpen=true;L.mode='unlock';$('#lock').classList.remove('on');render()}
+function lockNow(){closeSheet();$('#viewer').classList.remove('on');isOpen=false;L.mode='unlock';L.buf='';L.msg='';L.cancel=false;render();lockUI()}
+function openChange(){L.mode='old';L.buf='';L.msg='';L.cancel=true;lockUI()}
+function lockCancel(){L.cancel=false;L.mode='unlock';L.buf='';$('#lock').classList.remove('on')}
+document.addEventListener('visibilitychange',function(){if(document.hidden)hid=Date.now();else if(hid&&isOpen&&S.pin&&Date.now()-hid>60000)lockNow()});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 render();
-load().then(function(s){S=s&&s.modules?s:{modules:defaults()};if(!s)save();ready=true;render()});
+load().then(function(s){S=s&&s.modules?s:{modules:defaults()};if(!s)save();ready=true;L.mode=S.pin?'unlock':'set1';lockUI();render()});
 </script>
 </body>
 </html>
