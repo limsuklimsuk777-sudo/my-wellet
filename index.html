@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>내 지갑</title>
+<meta name="claude:search" content="해외 거주자를 위한 개인 서류 지갑 앱입니다. 여권, 자동차, 소포 서류 같은 모듈별로 사진과 PDF를 올려 보관하고, 모듈을 추가하거나 항목을 수정하고, 만료일 알림을 볼 수 있습니다. 서류 보관함, 디지털 지갑, 문서 관리 대시보드와 비슷합니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="내 지갑">
+<meta name="theme-color" content="#1f3a4d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+--bg:#eef1f3;--card:#fff;--ink:#16222c;--mute:#667683;--line:#dbe2e7;--pri:#1f3a4d;--onpri:#fff;--warn:#b45309;--bad:#b91c1c;--ok:#15803d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f171d;--card:#182430;--ink:#e8eef2;--mute:#93a4b1;--line:#2a3a47;--pri:#7fb4d4;--onpri:#0f171d;--warn:#f59e0b;--bad:#f87171;--ok:#4ade80}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f171d;--card:#182430;--ink:#e8eef2;--mute:#93a4b1;--line:#2a3a47;--pri:#7fb4d4;--onpri:#0f171d;--warn:#f59e0b;--bad:#f87171;--ok:#4ade80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:720px;margin:0 auto;padding:18px 16px 90px}
+h1{font-size:26px;margin:4px 0 2px;letter-spacing:-.02em}
+h2{font-size:18px;margin:22px 0 10px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.pri{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:600}
+button.ghost{background:transparent}
+button.danger{color:var(--bad);border-color:var(--bad);background:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+input,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mute);margin:14px 0 5px}
+.search{margin:6px 0 14px}
+.stats{display:flex;gap:10px;margin-bottom:6px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{font-size:24px;display:block}.stat span{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.mod{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;border-top:6px solid var(--c,var(--pri))}
+.mod .ic{font-size:30px}.mod b{display:block;font-size:16px}.mod small{color:var(--mute)}
+.mod.add{border:2px dashed var(--line);border-top:2px dashed var(--line);background:transparent;align-items:center;justify-content:center;color:var(--mute)}
+.alert{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--warn);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left}
+.alert.bad{border-left-color:var(--bad)}
+.alert small{color:var(--mute);display:block}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.top h1{flex:1;margin:0;font-size:22px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.item h3{margin:0 0 4px;font-size:17px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.badge.warn{color:var(--warn);border-color:var(--warn)}.badge.bad{color:var(--bad);border-color:var(--bad)}.badge.ok{color:var(--ok);border-color:var(--ok)}
+dl{margin:8px 0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;word-break:break-all}
+.memo{font-size:14px;color:var(--mute);white-space:pre-wrap;margin:6px 0}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.th{width:76px;height:76px;border-radius:10px;border:1px solid var(--line);background:var(--bg) center/cover;position:relative;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mute);padding:0;overflow:hidden}
+.th i{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.65);color:#fff;border-radius:99px;width:20px;height:20px;font-style:normal;font-size:12px;line-height:20px;text-align:center}
+.empty{text-align:center;color:var(--mute);padding:34px 10px;border:2px dashed var(--line);border-radius:16px}
+.fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 4px 14px rgba(0,0,0,.25);padding:14px 18px;border-radius:99px}
+#sheet,#viewer,#ask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20}
+#sheet.on,#viewer.on,#ask.on{display:flex}
+#sheet{align-items:flex-end;justify-content:center}
+.box{background:var(--card);width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.box h2{margin:0 0 4px}
+.row{display:flex;gap:6px;margin-bottom:6px}.row .x{padding:8px 12px;flex:none}
+.bar{display:flex;gap:8px;margin-top:18px;justify-content:flex-end}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{width:42px;height:42px;font-size:22px;padding:0;border-radius:10px}
+.chip.sel{outline:3px solid var(--pri)}
+.sw{width:34px;height:34px;border-radius:99px;padding:0;background:var(--c);border:3px solid var(--card)}
+.sw.sel{outline:3px solid var(--ink)}
+.fl{display:block;text-align:center;border:1px dashed var(--mute);border-radius:12px;padding:12px;cursor:pointer;color:var(--mute);margin-top:6px}
+#viewer{flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px}
+#viewer img,#viewer iframe{max-width:100%;max-height:82%;border-radius:8px;background:#fff}
+#viewer iframe{width:100%;height:82%}
+#ask{align-items:center;justify-content:center;padding:20px}
+#ask .box{border-radius:18px;max-width:340px}
+.foot{color:var(--mute);font-size:12px;text-align:center;margin-top:28px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="viewer"></div>
+<div id="ask"></div>
+<script>
+var S={modules:[]},view='home',q='',D=null,M=null,ready=false;
+var $=function(s){return document.querySelector(s)};
+var uid=function(){return Math.random().toString(36).slice(2,9)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var ICONS=['🛂','🚗','📦','📁','🏠','💳','🏥','🎓','💼','✈️','🏦','📄','🛡️','🔑','🧾','👪'];
+var COLORS=['#1f3a4d','#0f766e','#b45309','#9f1239','#6d28d9','#475569'];
+function defaults(){return[
+ {id:uid(),name:'여권',icon:'🛂',color:'#1f3a4d',tpl:['이름','여권번호','발급일'],items:[]},
+ {id:uid(),name:'자동차',icon:'🚗',color:'#0f766e',tpl:['차량번호','모델','보험사'],items:[]},
+ {id:uid(),name:'소포 서류',icon:'📦',color:'#b45309',tpl:['운송장번호','발송·수신처','상태'],items:[]},
+ {id:uid(),name:'기타',icon:'📁',color:'#475569',tpl:[],items:[]}]}
+/* storage: IndexedDB, in this browser only */
+function db(){return new Promise(function(res,rej){var r=indexedDB.open('wallet',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function load(){return db().then(function(d){return new Promise(function(res){var t=d.transaction('kv').objectStore('kv').get('s');t.onsuccess=function(){res(t.result)};t.onerror=function(){res(null)}})}).catch(function(){return null})}
+function save(){db().then(function(d){d.transaction('kv','readwrite').objectStore('kv').put(S,'s')}).catch(function(){})}
+function dl(d){return Math.ceil((new Date(d+'T00:00:00')-new Date().setHours(0,0,0,0))/864e5)}
+function badge(d){if(!d)return'';var n=dl(d);var c=n<0?'bad':n<=90?'warn':'ok';var t=n<0?'만료 '+(-n)+'일 지남':n===0?'오늘 만료':'D-'+n;return'<span class="badge '+c+'">'+t+'</span>'}
+function mod(id){return S.modules.filter(function(m){return m.id===id})[0]}
+function total(){return S.modules.reduce(function(a,m){return a+m.items.length},0)}
+function expiring(){var r=[];S.modules.forEach(function(m){m.items.forEach(function(i){if(i.expiry&&dl(i.expiry)<=90)r.push({m:m,i:i,n:dl(i.expiry)})})});return r.sort(function(a,b){return a.n-b.n})}
+function match(i){var t=q.toLowerCase();return(i.title+' '+i.memo+' '+i.fields.map(function(f){return f.join(' ')}).join(' ')).toLowerCase().indexOf(t)>-1}
+
+function render(){
+ if(!ready){$('#app').innerHTML='<p class="sub">불러오는 중…</p>';return}
+ var h='';
+ if(view==='home'){
+  h+='<h1>내 지갑</h1><p class="sub">서류와 사진을 한곳에 보관합니다. 데이터는 이 기기에만 저장됩니다.</p>';
+  h+='<input class="search" id="q" placeholder="모든 모듈에서 검색" value="'+esc(q)+'" oninput="q=this.value;render();var e=$(\'#q\');e.focus();e.setSelectionRange(q.length,q.length)">';
+  if(q){
+   var found=[];S.modules.forEach(function(m){m.items.filter(match).forEach(function(i){found.push(itemHtml(m,i,true))})});
+   h+=found.length?found.join(''):'<div class="empty">검색 결과가 없습니다.</div>';
+  }else{
+   var ex=expiring();
+   h+='<div class="stats"><div class="stat"><b>'+S.modules.length+'</b><span>모듈</span></div><div class="stat"><b>'+total()+'</b><span>보관 항목</span></div><div class="stat"><b>'+ex.length+'</b><span>만료 임박·경과</span></div></div>';
+   if(ex.length){h+='<h2>만료 확인이 필요한 서류</h2>';ex.slice(0,5).forEach(function(e){h+='<button class="alert '+(e.n<0?'bad':'')+'" onclick="openMod(\''+e.m.id+'\')"><span style="font-size:24px">'+e.m.icon+'</span><span style="flex:1"><b>'+esc(e.i.title)+'</b><small>'+esc(e.m.name)+' · '+e.i.expiry+'</small></span>'+badge(e.i.expiry)+'</button>'})}
+   h+='<h2>모듈</h2><div class="grid">';
+   S.modules.forEach(function(m){h+='<button class="mod" style="--c:'+m.color+'" onclick="openMod(\''+m.id+'\')"><span class="ic">'+m.icon+'</span><span><b>'+esc(m.name)+'</b><small>'+m.items.length+'개 항목</small></span></button>'});
+   h+='<button class="mod add" onclick="modForm()"><span><b style="font-size:28px">＋</b><br>모듈 추가</span></button></div>';
+   h+='<p class="foot">브라우저의 “홈 화면에 추가”를 누르면 앱처럼 쓸 수 있습니다.</p>';
+  }
+ }else{
+  var m=mod(view);if(!m){view='home';return render()}
+  h+='<div class="top"><button onclick="go(\'home\')" aria-label="뒤로">←</button><h1>'+m.icon+' '+esc(m.name)+'</h1><button onclick="modForm(\''+m.id+'\')">모듈 수정</button></div>';
+  h+='<p class="sub">'+m.items.length+'개 항목</p>';
+  h+=m.items.length?m.items.map(function(i){return itemHtml(m,i)}).join(''):'<div class="empty">아직 항목이 없습니다.<br>아래 버튼으로 첫 서류를 추가하세요.</div>';
+  h+='<button class="pri fab" onclick="itemForm0(\''+m.id+'\')">＋ 항목 추가</button>';
+ }
+ $('#app').innerHTML=h;
+}
+function itemHtml(m,i,showMod){
+ var h='<div class="item"><h3><span>'+(showMod?m.icon+' ':'')+esc(i.title)+'</span>'+badge(i.expiry)+'</h3>';
+ if(showMod)h+='<div class="sub" style="margin:0">'+esc(m.name)+'</div>';
+ if(i.expiry)h+='<div class="sub" style="margin:0">만료일 '+i.expiry+'</div>';
+ var fs=i.fields.filter(function(f){return f[0]||f[1]});
+ if(fs.length)h+='<dl>'+fs.map(function(f){return'<dt>'+esc(f[0])+'</dt><dd>'+esc(f[1])+'</dd>'}).join('')+'</dl>';
+ if(i.memo)h+='<div class="memo">'+esc(i.memo)+'</div>';
+ if(i.files.length)h+='<div class="thumbs">'+i.files.map(function(f,k){return th(f,'viewFile(\''+m.id+'\',\''+i.id+'\','+k+')')}).join('')+'</div>';
+ return h+'<button onclick="itemForm(\''+m.id+'\',\''+i.id+'\')">수정</button></div>';
+}
+function th(f,click,x){
+ var st=f.type.indexOf('image')===0?' style="background-image:url('+f.data+')"':'';
+ return'<button class="th"'+st+' onclick="'+click+'" aria-label="'+esc(f.name)+'">'+(f.type.indexOf('image')===0?'':'PDF')+(x!==undefined?'<i onclick="event.stopPropagation();rmFile('+x+')">✕</i>':'')+'</button>';
+}
+function go(v){view=v;q='';render();window.scrollTo(0,0)}
+function openMod(id){go(id)}
+
+/* sheets */
+function sheet(h){$('#sheet').innerHTML='<div class="box">'+h+'</div>';$('#sheet').classList.add('on')}
+function closeSheet(){$('#sheet').classList.remove('on');$('#sheet').innerHTML=''}
+function ask(msg,fn){$('#ask').innerHTML='<div class="box"><p style="margin:4px 0 0">'+esc(msg)+'</p><div class="bar"><button class="ghost" onclick="$(\'#ask\').classList.remove(\'on\')">취소</button><button class="danger" id="yes">삭제</button></div></div>';$('#ask').classList.add('on');$('#yes').onclick=function(){$('#ask').classList.remove('on');fn()}}
+
+/* module form */
+function modForm(id){
+ var m=id?mod(id):null;M=m?{id:m.id,name:m.name,icon:m.icon,color:m.color,tpl:m.tpl.join(', ')}:{id:null,name:'',icon:'📁',color:COLORS[0],tpl:''};
+ drawMod();
+}
+function drawMod(){
+ sheet('<h2>'+(M.id?'모듈 수정':'모듈 추가')+'</h2><label>이름</label><input id="m_n" value="'+esc(M.name)+'" placeholder="예: 비자, 보험, 계약서">'
+ +'<label>아이콘</label><div class="chips">'+ICONS.map(function(c){return'<button class="chip '+(c===M.icon?'sel':'')+'" onclick="syncM();M.icon=\''+c+'\';drawMod()">'+c+'</button>'}).join('')+'</div>'
+ +'<label>색상</label><div class="chips">'+COLORS.map(function(c){return'<button class="sw '+(c===M.color?'sel':'')+'" style="--c:'+c+'" onclick="syncM();M.color=\''+c+'\';drawMod()" aria-label="색상 선택"></button>'}).join('')+'</div>'
+ +'<label>새 항목의 기본 입력칸 (쉼표로 구분)</label><input id="m_t" value="'+esc(M.tpl)+'" placeholder="예: 번호, 발급일, 발급기관">'
+ +'<div class="bar">'+(M.id?'<button class="danger" onclick="delMod()">삭제</button>':'')+'<button class="ghost" onclick="closeSheet()">취소</button><button class="pri" onclick="saveMod()">저장</button></div>');
+}
+function syncM(){M.name=$('#m_n').value;M.tpl=$('#m_t').value}
+function saveMod(){
+ syncM();if(!M.name.trim()){$('#m_n').focus();return}
+ var tpl=M.tpl.split(',').map(function(s){return s.trim()}).filter(Boolean);
+ if(M.id){var m=mod(M.id);m.name=M.name.trim();m.icon=M.icon;m.color=M.color;m.tpl=tpl}
+ else S.modules.push({id:uid(),name:M.name.trim(),icon:M.icon,color:M.color,tpl:tpl,items:[]});
+ save();closeSheet();render();
+}
+function delMod(){var m=mod(M.id);ask('“'+m.name+'” 모듈과 안의 항목 '+m.items.length+'개를 모두 삭제할까요?',function(){S.modules=S.modules.filter(function(x){return x.id!==m.id});save();closeSheet();go('home')})}
+
+/* item form */
+function itemForm0(mid){D={mid:mid,id:null,title:'',expiry:'',memo:'',fields:mod(mid).tpl.map(function(k){return[k,'']}),files:[]};drawItem()}
+function itemForm(mid,iid){var i=mod(mid).items.filter(function(x){return x.id===iid})[0];D=JSON.parse(JSON.stringify(i));D.mid=mid;drawItem()}
+function drawItem(){
+ sheet('<h2>'+(D.id?'항목 수정':'항목 추가')+'</h2><label>제목</label><input id="f_t" value="'+esc(D.title)+'" placeholder="예: 여권 본인 페이지">'
+ +'<label>만료일 (선택)</label><input id="f_e" type="date" value="'+D.expiry+'">'
+ +'<label>상세 정보</label>'+D.fields.map(function(f,i){return'<div class="row"><input data-k="'+i+'" value="'+esc(f[0])+'" placeholder="항목"><input data-v="'+i+'" value="'+esc(f[1])+'" placeholder="내용"><button class="x" onclick="syncD();D.fields.splice('+i+',1);drawItem()" aria-label="삭제">✕</button></div>'}).join('')
+ +'<button class="ghost" onclick="syncD();D.fields.push([\'\',\'\']);drawItem()">＋ 정보 줄 추가</button>'
+ +'<label>메모</label><textarea id="f_m">'+esc(D.memo)+'</textarea>'
+ +'<label>사진 · PDF</label><div class="thumbs">'+D.files.map(function(f,k){return th(f,'viewD('+k+')',k)}).join('')+'</div>'
+ +'<label class="fl">＋ 사진 또는 PDF 추가<input type="file" multiple accept="image/*,application/pdf" hidden onchange="addFiles(this.files)"></label>'
+ +'<div class="bar">'+(D.id?'<button class="danger" onclick="delItem()">삭제</button>':'')+'<button class="ghost" onclick="closeSheet()">취소</button><button class="pri" onclick="saveItem()">저장</button></div>');
+}
+function syncD(){
+ D.title=$('#f_t').value;D.expiry=$('#f_e').value;D.memo=$('#f_m').value;
+ D.fields=D.fields.map(function(f,i){return[$('[data-k="'+i+'"]').value,$('[data-v="'+i+'"]').value]});
+}
+function rmFile(k){syncD();D.files.splice(k,1);drawItem()}
+function addFiles(list){
+ syncD();var jobs=Array.prototype.map.call(list,function(f){return new Promise(function(res){
+  var r=new FileReader();
+  r.onload=function(){
+   if(f.type.indexOf('image')!==0)return res({name:f.name,type:f.type||'application/pdf',data:r.result});
+   var im=new Image();im.onload=function(){
+    var s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    res({name:f.name,type:'image/jpeg',data:c.toDataURL('image/jpeg',.82)})};
+   im.onerror=function(){res(null)};im.src=r.result};
+  r.onerror=function(){res(null)};r.readAsDataURL(f)})});
+ Promise.all(jobs).then(function(a){D.files=D.files.concat(a.filter(Boolean));drawItem()});
+}
+function saveItem(){
+ syncD();if(!D.title.trim()){$('#f_t').focus();return}
+ var m=mod(D.mid),it={id:D.id||uid(),title:D.title.trim(),expiry:D.expiry,memo:D.memo,fields:D.fields.filter(function(f){return f[0]||f[1]}),files:D.files};
+ if(D.id)m.items=m.items.map(function(x){return x.id===D.id?it:x});else m.items.unshift(it);
+ save();closeSheet();render();
+}
+function delItem(){ask('“'+D.title+'” 항목을 삭제할까요?',function(){var m=mod(D.mid);m.items=m.items.filter(function(x){return x.id!==D.id});save();closeSheet();render()})}
+
+/* viewer */
+function show(f){
+ $('#viewer').innerHTML=(f.type.indexOf('image')===0?'<img src="'+f.data+'" alt="'+esc(f.name)+'">':'<iframe src="'+f.data+'" title="'+esc(f.name)+'"></iframe>')+'<button class="pri" onclick="$(\'#viewer\').classList.remove(\'on\')">닫기</button>';
+ $('#viewer').classList.add('on');
+}
+function viewFile(mid,iid,k){show(mod(mid).items.filter(function(x){return x.id===iid})[0].files[k])}
+function viewD(k){show(D.files[k])}
+
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
+render();
+load().then(function(s){S=s&&s.modules?s:{modules:defaults()};if(!s)save();ready=true;render()});
+</script>
+</body>
+</html>
